@@ -1,95 +1,82 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Copy, Check, ArrowLeft, Calendar, BrainCircuit, ListTodo, FileText } from 'lucide-react';
 import axios from 'axios';
-import Navbar from '../components/Navbar';
-import { ArrowLeft, CheckSquare, BrainCircuit, FileText } from 'lucide-react';
+import toast from 'react-hot-toast';
+import Sidebar from '../components/Sidebar';
+import Loader from '../components/Loader';
 
 const MeetingDetail = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('summary');
 
   useEffect(() => {
-    const fetchDetail = async () => {
+    const fetch = async () => {
       try {
         const res = await axios.get(`/meetings/${id}`);
         setData(res.data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { console.error(err); } finally { setLoading(false); }
     };
-    fetchDetail();
+    fetch();
   }, [id]);
 
-  if (loading) return <div className="p-10 text-center">Loading details...</div>;
-  if (!data) return <div className="p-10 text-center">Meeting not found</div>;
+  if (loading) return <div className="flex h-screen bg-slate-950 items-center justify-center"><Loader /></div>;
+  if (!data) return <div className="flex h-screen bg-slate-950 items-center justify-center text-white">Not Found</div>;
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white">
-      <Navbar />
-      <div className="max-w-5xl mx-auto p-6">
-        <button onClick={() => navigate('/dashboard')} className="flex items-center gap-2 text-slate-400 hover:text-white mb-6">
-          <ArrowLeft size={18} /> Back to Dashboard
-        </button>
-
-        <h1 className="text-4xl font-bold mb-2">{data.title}</h1>
-        <p className="text-slate-400 mb-8 text-sm">Processed on {new Date(data.createdAt).toLocaleString()}</p>
+    <div className="flex min-h-screen bg-slate-950">
+      <Sidebar />
+      <main className="flex-1 p-6 md:p-10 overflow-y-auto">
+        <Link to="/dashboard" className="inline-flex items-center text-slate-400 hover:text-white mb-6">
+          <ArrowLeft size={16} className="mr-2" /> Back
+        </Link>
+        
+        <div className="flex flex-col md:flex-row justify-between mb-10 gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-white mb-2">{data.title}</h1>
+            <div className="flex items-center gap-2 text-slate-400 text-sm"><Calendar size={14} /> {new Date(data.createdAt).toLocaleString()}</div>
+          </div>
+          <div className="flex gap-2">
+            {['summary', 'transcript'].map(t => (
+              <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 rounded-lg capitalize ${tab === t ? 'bg-indigo-600 text-white' : 'bg-white/5 text-slate-400'}`}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Main Summary & Decisions */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="glass p-6 rounded-xl">
-              <div className="flex items-center gap-2 mb-4 text-blue-400">
-                <BrainCircuit /> <h2 className="text-xl font-bold">AI Summary</h2>
+          <div className="lg:col-span-2 space-y-8">
+            <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="glass-panel p-8 rounded-2xl relative">
+              <div className="flex items-center gap-3 mb-6 text-indigo-400">
+                {tab === 'summary' ? <BrainCircuit size={24} /> : <FileText size={24} />}
+                <h2 className="text-xl font-bold">{tab === 'summary' ? 'AI Summary' : 'Transcript'}</h2>
               </div>
-              <p className="leading-relaxed text-slate-200">{data.summary}</p>
-            </div>
-
-            <div className="glass p-6 rounded-xl">
-              <div className="flex items-center gap-2 mb-4 text-purple-400">
-                <FileText /> <h2 className="text-xl font-bold">Full Transcript</h2>
+              <button onClick={() => { navigator.clipboard.writeText(tab === 'summary' ? data.summary : data.transcript); toast.success('Copied!'); }} className="absolute top-6 right-6 p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400"><Copy size={16} /></button>
+              <div className="max-h-[600px] overflow-y-auto custom-scrollbar">
+                <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">{tab === 'summary' ? data.summary : data.transcript}</p>
               </div>
-              <div className="max-h-96 overflow-y-auto text-sm text-slate-400 whitespace-pre-wrap bg-black/20 p-4 rounded-lg">
-                {data.transcript}
-              </div>
-            </div>
+            </motion.div>
           </div>
 
-          {/* Sidebar: Tasks & Decisions */}
           <div className="space-y-6">
-            <div className="glass p-6 rounded-xl">
-              <div className="flex items-center gap-2 mb-4 text-green-400">
-                <CheckSquare /> <h2 className="text-xl font-bold">Action Items</h2>
-              </div>
-              <ul className="space-y-4">
-                {data.tasks.map((task, idx) => (
-                  <li key={idx} className="bg-white/5 p-3 rounded border-l-2 border-green-500">
-                    <p className="font-medium text-sm">{task.task}</p>
-                    <div className="flex justify-between mt-2 text-xs text-slate-400">
-                      <span>{task.owner}</span>
-                      <span>{task.dueDate}</span>
-                    </div>
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass-panel p-6 rounded-2xl">
+              <div className="flex items-center gap-3 mb-6 text-green-400"><ListTodo size={24} /><h2 className="text-xl font-bold">Tasks</h2></div>
+              <ul className="space-y-3">
+                {data.tasks?.map((t, i) => (
+                  <li key={i} className="bg-white/5 p-3 rounded-lg border border-white/5 flex gap-3">
+                    <Check size={16} className="text-green-500 mt-1" />
+                    <div><p className="text-sm text-slate-200">{t.task}</p><p className="text-xs text-slate-500 mt-1">{t.owner} • {t.dueDate}</p></div>
                   </li>
                 ))}
-                {data.tasks.length === 0 && <p className="text-slate-500">No tasks detected.</p>}
               </ul>
-            </div>
-
-            <div className="glass p-6 rounded-xl">
-               <h2 className="text-xl font-bold mb-4 text-yellow-400">Key Decisions</h2>
-               <ul className="list-disc pl-5 space-y-2 text-slate-300">
-                 {data.decisions.map((d, i) => <li key={i}>{d}</li>)}
-                 {data.decisions.length === 0 && <li className="text-slate-500 list-none">No key decisions detected.</li>}
-               </ul>
-            </div>
+            </motion.div>
           </div>
-
         </div>
-      </div>
+      </main>
     </div>
   );
 };

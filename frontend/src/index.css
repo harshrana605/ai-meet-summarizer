@@ -3,10 +3,19 @@
 @tailwind utilities;
 
 body {
-  @apply bg-slate-900 text-white font-sans;
+  @apply bg-slate-950 text-slate-100 font-sans antialiased overflow-x-hidden;
 }
 
-/* Glassmorphism utility */
-.glass {
-  @apply bg-white/5 backdrop-blur-lg border border-white/10 shadow-xl;
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { @apply bg-slate-900; }
+::-webkit-scrollbar-thumb { @apply bg-slate-700 rounded-full hover:bg-slate-600; }
+
+/* Reusable Classes */
+.glass-panel {
+  @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-xl;
+}
+
+.text-gradient {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400;
 }
