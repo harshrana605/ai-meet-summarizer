@@ -16,9 +16,9 @@ const Button = ({ children, className, variant = 'primary', ...props }) => {
       className={twMerge(baseStyles, variants[variant], className)}
       {...props}
     >
-      <span className="relative z-10">{children}</span>
+      {children}
     </motion.button>
   );
 };
 
-export default Button; 
+export default Button;
